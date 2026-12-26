@@ -1,0 +1,6 @@
+# Windows needs CRLF line endings in .bat files
+*.bat text eol=crlf
+# Keep the Mac start file and scripts with Unix line endings
+*.command text eol=lf
+*.py text eol=lf
+*.shortcut binary

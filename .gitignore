@@ -3,3 +3,5 @@ __pycache__/
 .DS_Store
 # Built per Mac by make_shortcut.py (contains that Mac's address)
 *.shortcut
+# ...except the universal one, which asks for the address (made with --any)
+!iphone-shortcut/Get MP3.shortcut

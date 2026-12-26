@@ -29,21 +29,17 @@ YOUTUBE_HOSTS = {
 }
 URL_RE = re.compile(r"https?://\S+")
 
-# Make sure Homebrew tools (yt-dlp needs deno) are found even if Terminal's PATH lacks them.
-os.environ["PATH"] = os.pathsep.join(
-    [str(HERE / "bin"), "/opt/homebrew/bin", "/usr/local/bin", os.environ.get("PATH", "")]
-)
+# Make sure the tools (yt-dlp needs deno) are found even if the window's PATH lacks them:
+# Homebrew folders on Mac, winget's folder on Windows.
+_extra_paths = [str(HERE / "bin"), "/opt/homebrew/bin", "/usr/local/bin"]
+if os.name == "nt" and os.environ.get("LOCALAPPDATA"):
+    _extra_paths.append(str(Path(os.environ["LOCALAPPDATA"]) / "Microsoft" / "WinGet" / "Links"))
+os.environ["PATH"] = os.pathsep.join(_extra_paths + [os.environ.get("PATH", "")])
 
 
 def find_tool(name):
-    """Prefer a copy in ./bin, otherwise whatever is installed on the Mac."""
-    local = HERE / "bin" / name
-    if local.exists():
-        return str(local)
-    for path in (shutil.which(name), f"/opt/homebrew/bin/{name}", f"/usr/local/bin/{name}"):
-        if path and Path(path).exists():
-            return path
-    return None
+    """Prefer a copy in ./bin, otherwise whatever is installed on this computer."""
+    return shutil.which(name)
 
 
 def extract_youtube_url(text):
@@ -66,7 +62,7 @@ def is_nearby(ip):
 def download_mp3(url, workdir):
     ytdlp, ffmpeg = find_tool("yt-dlp"), find_tool("ffmpeg")
     if not ytdlp or not ffmpeg:
-        raise RuntimeError("yt-dlp or ffmpeg is not installed on the Mac.")
+        raise RuntimeError("yt-dlp or ffmpeg is not installed on this computer.")
     cmd = [
         ytdlp, url,
         "--no-playlist",
@@ -75,7 +71,8 @@ def download_mp3(url, workdir):
         "--ffmpeg-location", ffmpeg,
         "-o", str(Path(workdir) / "%(title).150B.%(ext)s"),
     ]
-    result = subprocess.run(cmd, capture_output=True, text=True, timeout=DOWNLOAD_TIMEOUT)
+    result = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8",
+                            errors="replace", timeout=DOWNLOAD_TIMEOUT)
     mp3s = list(Path(workdir).glob("*.mp3"))
     if result.returncode != 0 or not mp3s:
         last_lines = "\n".join((result.stderr or result.stdout).strip().splitlines()[-5:])
@@ -146,23 +143,14 @@ class Handler(BaseHTTPRequestHandler):
         pass  # keep the Terminal quiet; we print our own messages
 
 
-def mac_addresses():
-    names = []
-    try:
-        local_name = subprocess.run(
-            ["scutil", "--get", "LocalHostName"], capture_output=True, text=True
-        ).stdout.strip()
-        if local_name:
-            names.append(f"http://{local_name}.local:{PORT}")
-    except OSError:
-        pass
+def computer_address():
+    """This computer's address on the Wi-Fi network, e.g. http://192.168.1.50:8790"""
     try:
         with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
             s.connect(("10.255.255.255", 1))  # no data is sent; just finds the Wi-Fi IP
-            names.append(f"http://{s.getsockname()[0]}:{PORT}")
+            return f"http://{s.getsockname()[0]}:{PORT}"
     except OSError:
-        pass
-    return names
+        return None
 
 
 def main():
@@ -170,9 +158,12 @@ def main():
     if missing:
         print(f"⚠️  Missing tools: {', '.join(missing)}. See README.md to install them.")
     server = ThreadingHTTPServer(("0.0.0.0", PORT), Handler)
-    print("🎵 iOS MP3 Installer is running. Your iPhone can reach it at:")
-    for addr in mac_addresses():
-        print(f"   {addr}")
+    address = computer_address()
+    print("🎵 iOS MP3 Installer is running.")
+    if address:
+        print(f"   Your computer's address: {address}")
+    else:
+        print("   Couldn't find this computer's Wi-Fi address. Is Wi-Fi connected?")
     print("Keep this window open. Press Ctrl+C to stop.")
     try:
         server.serve_forever()
