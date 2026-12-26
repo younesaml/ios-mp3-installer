@@ -1,3 +1,5 @@
 bin/
 __pycache__/
 .DS_Store
+# Built per Mac by make_shortcut.py (contains that Mac's address)
+*.shortcut
