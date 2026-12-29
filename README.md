@@ -3,7 +3,7 @@
 Share a YouTube video from your iPhone → get the MP3 on your phone → listen offline (on a plane, in the subway, anywhere).
 Your computer (**Mac or Windows**) does the downloading; your iPhone is the remote control. Free, no App Store app, no account.
 
-> **Let's be honest: nobody likes to read long stacked text anymore. So for the sake of that, I've written an AI prompt you can copy-paste to your chatbot, and it will break everything down for you.**
+> **For those who don't like to read, I've written an AI prompt you can copy-paste to your chatbot, and it will break everything down for you.**
 > Copy the block below, paste it into ChatGPT, Claude, Gemini or your own agent, and let it walk you through everything: what this does, how to set it up on *your* computer and iPhone, and what to do when something goes wrong. Ask it anything.
 
 ```text
